@@ -5,14 +5,14 @@
 
 var express = require('express');
 var fs = require('fs');
+var path = require('path');
 var xml2js = require('xml2js');
-var request = require('request');
-var syncRequest = require('sync-request');
+var childProcess = require('child_process');
 var cheerio = require('cheerio');
 
 var app = express();
-var DOMParser = require('xmldom').DOMParser;
-var serializer = new (require('xmldom')).XMLSerializer;
+var DOMParser = require('@xmldom/xmldom').DOMParser;
+var serializer = new (require('@xmldom/xmldom')).XMLSerializer;
 
 vsprintf = require('sprintf-js').vsprintf;
 
@@ -80,11 +80,6 @@ var SCRAPE_FUNCTION_TEAM_INITIALISATION = "Team Initialisation";
 String.prototype.capitalize = function() {
     return this.charAt(0).toUpperCase() + this.slice(1);
 }
-
-String.prototype.replaceAll = function(search, replacement) {
-    var target = this;
-    return target.replace(new RegExp(search, 'g'), replacement);
-};
 
 app.post('/save_ladder', function(req, res) {
 
@@ -470,9 +465,18 @@ app.get('/welsh_rankings', function(req, res) {
 	res.redirect('/#/welsh_rankings');
 });
 
-/* serves all the static files */
-app.get(/^(.+)$/, function(req, res){ 
-	res.sendFile(__dirname + req.params[0]); 
+/* serves the static files - only from the folders the site needs, never source code, config or credentials */
+var STATIC_FILES_ALLOWED = /^(public|data_generated|configuration)\/|^[^\/]+\.pdf$|^favicon\.ico$/i;
+
+app.get(/^(.+)$/, function(req, res){
+	// Resolve the path first (handles '..' and '\'), then check where it really points
+	var filePath = path.resolve(__dirname, '.' + req.params[0]);
+	var relativePath = path.relative(__dirname, filePath).split(path.sep).join('/');
+
+	if (!STATIC_FILES_ALLOWED.test(relativePath)) {
+		return res.sendStatus(404);
+	}
+	res.sendFile(filePath);
 });
 
 app.listen(port, ipAddress);
@@ -1402,19 +1406,13 @@ function getHTMLForLadders(url, directory, filename, callback){
 		
 	// console.log('Fetching HTML for: ' + url);
 
-	request({
-	  uri: url,
-	  method: "GET",
+	fetchHTML(url, {
 	  timeout: 10000,
-	  followRedirect: true,
-	  maxRedirects: 10,
 	  headers: {
 			'Cookie': 'BaDSquashID=qkogjse147eu2dcd09sf4jcgkf; BaDSquashVisitor=1; _gcl_au=1.1.35526154.1709147522; _ga=GA1.1.1174805489.1709147523; _fbp=fb.1.1709147523922.613235368; BaDSquashInitialStyle=transform-origin%253A%25200%25200%25200%253Btransform%253A%2520scale(1)%253B; BaDSquashPageWidth=1349px; BaDSquashScreenSize=1349x607; _ga_L6NL29F84V=GS1.1.1709147523.1.1.1709147664.60.0.0; __stripe_mid=1ac6bdbf-ad6c-43ff-92b1-fb3c301b31b4d3e43f; __stripe_sid=1d8a5224-3d3b-4f50-94d4-fd7d2dbef0d7a334e1'
 		}
-	}, function(error, response, html) {
-		if (!error && response.statusCode == 200) {
-			//console.log('directory: ' + directory);
-			//console.log('filename: ' + filename);
+	}, function(error, html) {
+		if (!error) {
 			callback(directory, filename, html);
 		} else {
 			console.log('An error occurred retrieving HTML from: ' + url);
@@ -1426,20 +1424,14 @@ function getHTMLForRankings(url, directory, filename, callback){
 		
 	// console.log('Fetching HTML for: ' + url);
 
-	request({
-	  uri: url,
-	  jar: true,
-	  method: "GET",
+	fetchHTML(url, {
+	  useCookieJar: true,
 	  timeout: 10000,
-	  followRedirect: true,
-	  maxRedirects: 10,
 	  /*headers: {
 			'Cookie': 'BaDSquashInfoType=both; BaDSquashDamping=0; BaDSquashCharts=1; BaDSquashID=bb2ou4umt3uqvlbohq1cdgl5u0; BaDSquashVisitor=1; BaDSquashLeagueType=none; BaDSquashLimitConf=1; BaDSquashDefaultPlayerType=all; BaDSquashDefaultPlayercat=all; BaDSquashDefaultClub=all; BaDSquashDefaultCounty=all;'
 		}*/
-	}, function(error, response, html) {
-		if (!error && response.statusCode == 200) {
-			// console.log('directory: ' + directory);
-			// console.log('filename: ' + filename);
+	}, function(error, html) {
+		if (!error) {
 			callback(directory, filename, html);
 		} else {
 			console.log('An error occurred retrieving HTML from: ' + url);
@@ -1448,20 +1440,18 @@ function getHTMLForRankings(url, directory, filename, callback){
 }
 
 function getHTMLForRankingsSync(url, directory, filename, callback){
-		
+
 	// console.log('Fetching HTML for: ' + url);
 
-	var html = syncRequest("GET", url, {
+	var html = fetchHTMLSync(url, {
 	  'timeout': 10000,
-	  'followRedirects': true,
-	  'maxRedirects': 10,
 	  'headers': {
 			'Cookie': 'BaDSquashInfoType=both; BaDSquashDamping=0; BaDSquashCharts=1; BaDSquashID=bb2ou4umt3uqvlbohq1cdgl5u0; BaDSquashVisitor=1; BaDSquashLeagueType=none; BaDSquashLimitConf=1; BaDSquashDefaultPlayerType=all; BaDSquashDefaultPlayercat=all; BaDSquashDefaultClub=all; BaDSquashDefaultCounty=all;'
 		}
 	});
 
-	callback(directory, filename, html.getBody());
-	
+	callback(directory, filename, html);
+
 }
 
 function checkExistsAndIsRecentlyModified(filepath, url, directory, filename, writeFile, expiryInMs, competitionId, useSync){
@@ -1567,24 +1557,17 @@ function getHTML(url, directory, filename, callback, competitionId){
 
 	// console.log('Fetching HTML for: ' + url);
 	
-	request({
-	  uri: url,
-	  method: "GET",
+	fetchHTML(url, {
 	  timeout: 10000,
-	  followRedirect: true,
-	  maxRedirects: 10,
 	  headers: {
-			'Host': 'walessquash.leaguemaster.co.uk',
 			'Upgrade-Insecure-Requests': '1',
 			'Cookie': 'Owner=LeagueMaster; Competition=' + competitionId + ';'
 		}
-	}, function(error, response, html) {
-		if (!error && response.statusCode == 200) {
-			// console.log('directory: ' + directory);
-			// console.log('filename: ' + filename);
+	}, function(error, html) {
+		if (!error) {
 			callback(directory, filename, html);
 		} else {
-			// console.log('An error occurred retrieving HTML from: ' + url + ' RESPONSE: ' + response.statusCode);
+			// console.log('An error occurred retrieving HTML from: ' + url + ' ' + error.message);
 		}
 	});
 }
@@ -1592,19 +1575,137 @@ function getHTML(url, directory, filename, callback, competitionId){
 function getHTMLSync(url, directory, filename, callback, competitionId){
 
 	// console.log('Fetching HTML for: ' + url);
-	
-	var html = syncRequest("GET", url, {
+
+	var html = fetchHTMLSync(url, {
 	  'timeout': 30000,
-	  'followRedirects': true,
-	  'maxRedirects': 10,
 	  'headers': {
-			'Host': 'walessquash.leaguemaster.co.uk',
 			'Upgrade-Insecure-Requests': '1',
 			'Cookie': 'Owner=LeagueMaster; Competition=' + competitionId + ';'
 		}
 	});
 
-	callback(directory, filename, html.getBody());
+	callback(directory, filename, html);
+}
+
+/* HTTP helpers, built on Node's native fetch (they replace the old 'request' and 'sync-request' packages) */
+
+var HTTP_MAX_REDIRECTS = 10;
+
+// Shared cookie store for requests made with useCookieJar (the old code used request's 'jar: true').
+// Cookies are kept by name only, which is enough for the single site that uses it.
+var cookieJar = new Map();
+
+// Fetches a page and calls callback(error, html) with the body decoded as UTF-8.
+// Anything other than a 200 response is passed to the callback as an error.
+function fetchHTML(url, options, callback) {
+
+	fetchWithRedirects(url, options).then(function(response) {
+		return response.text().then(function(html) {
+			if (response.status !== 200) {
+				var error = new Error('Server responded with status code ' + response.status + ' for: ' + url);
+				error.statusCode = response.status;
+				throw error;
+			}
+			return html;
+		});
+	}).then(function(html) {
+		// Call back outside the promise chain so errors in the callback are not reported as fetch errors
+		process.nextTick(callback, null, html);
+	}, function(error) {
+		process.nextTick(callback, error);
+	});
+}
+
+function fetchWithRedirects(url, options) {
+
+	var signal = AbortSignal.timeout(options.timeout || 10000);
+
+	if (!options.useCookieJar) {
+		return fetch(url, { headers: options.headers, signal: signal, redirect: 'follow' });
+	}
+
+	// Follow redirects ourselves so that cookies set along the way are sent on the next request
+	var redirectsFollowed = 0;
+
+	function next(currentUrl) {
+		var headers = Object.assign({}, options.headers);
+		if (cookieJar.size > 0) {
+			headers['Cookie'] = Array.from(cookieJar, function(cookie) { return cookie[0] + '=' + cookie[1]; }).join('; ');
+		}
+
+		return fetch(currentUrl, { headers: headers, signal: signal, redirect: 'manual' }).then(function(response) {
+			response.headers.getSetCookie().forEach(function(setCookie) {
+				var nameAndValue = setCookie.split(';')[0];
+				var separator = nameAndValue.indexOf('=');
+				if (separator > 0) {
+					cookieJar.set(nameAndValue.slice(0, separator).trim(), nameAndValue.slice(separator + 1).trim());
+				}
+			});
+
+			var location = response.headers.get('location');
+			if (response.status >= 300 && response.status < 400 && location) {
+				if (redirectsFollowed++ >= HTTP_MAX_REDIRECTS) {
+					throw new Error('Too many redirects for: ' + url);
+				}
+				return response.arrayBuffer().then(function() {
+					return next(new URL(location, currentUrl).href);
+				});
+			}
+			return response;
+		});
+	}
+
+	return next(url);
+}
+
+// Runs in a child Node process, so that fetchHTMLSync can wait for the response
+var FETCH_SYNC_CHILD_SCRIPT = [
+	"const chunks = [];",
+	"process.stdin.on('data', (chunk) => chunks.push(chunk)).on('end', async () => {",
+	"  const options = JSON.parse(Buffer.concat(chunks).toString());",
+	"  try {",
+	"    const response = await fetch(options.url, { headers: options.headers, signal: AbortSignal.timeout(options.timeout), redirect: 'follow' });",
+	"    const body = Buffer.from(await response.arrayBuffer());",
+	"    if (response.status >= 300) {",
+	"      process.stderr.write(JSON.stringify({ statusCode: response.status }));",
+	"      process.exitCode = 2;",
+	"    } else {",
+	"      process.stdout.write(body);",
+	"    }",
+	"  } catch (error) {",
+	"    process.stderr.write(JSON.stringify({ message: String(error && error.cause || error) }));",
+	"    process.exitCode = 1;",
+	"  }",
+	"});"
+].join('\n');
+
+// Fetches a page synchronously and returns the raw body as a Buffer.
+// Throws if the request fails or the response status is 300 or above.
+function fetchHTMLSync(url, options) {
+
+	var timeout = options.timeout || 30000;
+
+	try {
+		return childProcess.execFileSync(process.execPath, ['-e', FETCH_SYNC_CHILD_SCRIPT], {
+			input: JSON.stringify({ url: url, headers: options.headers || {}, timeout: timeout }),
+			maxBuffer: 64 * 1024 * 1024,
+			timeout: timeout + 5000,
+			windowsHide: true,
+			stdio: ['pipe', 'pipe', 'pipe']
+		});
+	} catch (childError) {
+		var details = {};
+		try { details = JSON.parse(childError.stderr.toString()); } catch (parseError) { }
+
+		var error;
+		if (details.statusCode) {
+			error = new Error('Server responded with status code ' + details.statusCode + ' for: ' + url);
+			error.statusCode = details.statusCode;
+		} else {
+			error = new Error('An error occurred retrieving HTML from: ' + url + ' ' + (details.message || childError.message));
+		}
+		throw error;
+	}
 }
 
 function writeFile(directory, filename, data){
