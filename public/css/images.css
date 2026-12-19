@@ -439,3 +439,23 @@ span.up {
 	height: 450px;
 	margin: auto;
 }
+
+/* Wide banners shrink to fit small screens, keeping their proportions */
+.celtic_waste,
+.sponsor_cms,
+.sponsor_eye_rackets,
+.sponsor_greenaway_autos,
+.sponsor_gallagher,
+.sponsor_jordan_civils,
+.sponsor_merch_asylum,
+.sponsor_oil_for_wales,
+.sponsor_squash_wales,
+.sponsor_st_clares,
+.sponsor_stone_supplies,
+.squash_levels_banner,
+.sporty_hq_banner_small {
+	max-width: calc(100vw - 32px);
+	background-size: contain;
+	background-repeat: no-repeat;
+	background-position: center;
+}
