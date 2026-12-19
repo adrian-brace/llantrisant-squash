@@ -47,8 +47,8 @@
 			<Link Name="Squash Wales (Old Site)" URL="http://www.walessquashandracketball.co.uk/"/>			
 		</SquashWales>
 		<Rankings>
-			<Link BulletClass='llantrisant' Name="Llantrisant" URL="https://www.squashlevels.com/players?all&club=1297"/>
-			<Link BulletClass='welsh' Name="Welsh" URL="https://www.squashlevels.com/players.php?all&country=25"/>
+			<Link BulletClass='llantrisant' Name="Llantrisant" URL="https://www.squashlevels.com/players?all&amp;club=1297"/>
+			<Link BulletClass='welsh' Name="Welsh" URL="https://www.squashlevels.com/players.php?all&amp;country=25"/>
 			<Link BulletClass='english' Name="English" URL="http://www.squashplayer.co.uk/rankings/englishrankings.htm"/>
 			<Link BulletClass='psa' Name="World PSA" URL="http://www.worldsquash.org/ws/?page_id=1706"/>
 		</Rankings>
