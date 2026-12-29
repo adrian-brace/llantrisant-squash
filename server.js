@@ -321,7 +321,7 @@ app.get('/welsh_rankings', function(req, res) {
 	var pageIndex = 0;
 
 	// Download all the welsh rankings 50 at a time	per page as per the non logged in limit
-	for (pageOf25 = 0; pageOf25 < 50; pageOf25 += 25)
+	/*for (pageOf25 = 0; pageOf25 < 50; pageOf25 += 25)
 	{
 		pageIndex++;
 
@@ -384,6 +384,7 @@ app.get('/welsh_rankings', function(req, res) {
 	if (allWelshRankings.length > 0){
 		writeFile(welshRankingsDataDirectory, ALL_WELSH_RANKINGS_FILENAME, JSON.stringify(allWelshRankings, null, 4));
 	}
+	*/
 	
 /*
 	var playersClubRank = 0;
@@ -626,7 +627,7 @@ function processAllFixturesAndResults(req, sourcePage, res){
 		var filename = 'SportyHQSquashLadder' + FILE_EXTENSION_FOR_WEB_PAGES;
 		var laddersSquashFilepath = laddersDirectory + filename;
 
-		checkExistsAndIsRecentlyModifiedForLadders(laddersSquashFilepath, squashLadderBoxesUrl, laddersDirectory, filename, writeFile, expiryPeriod, competitionID);
+		// checkExistsAndIsRecentlyModifiedForLadders(laddersSquashFilepath, squashLadderBoxesUrl, laddersDirectory, filename, writeFile, expiryPeriod, competitionID);
 
 	} else {
 
@@ -1427,9 +1428,6 @@ function getHTMLForRankings(url, directory, filename, callback){
 	fetchHTML(url, {
 	  useCookieJar: true,
 	  timeout: 10000,
-	  /*headers: {
-			'Cookie': 'BaDSquashInfoType=both; BaDSquashDamping=0; BaDSquashCharts=1; BaDSquashID=bb2ou4umt3uqvlbohq1cdgl5u0; BaDSquashVisitor=1; BaDSquashLeagueType=none; BaDSquashLimitConf=1; BaDSquashDefaultPlayerType=all; BaDSquashDefaultPlayercat=all; BaDSquashDefaultClub=all; BaDSquashDefaultCounty=all;'
-		}*/
 	}, function(error, html) {
 		if (!error) {
 			callback(directory, filename, html);
@@ -1558,8 +1556,9 @@ function getHTML(url, directory, filename, callback, competitionId){
 	// console.log('Fetching HTML for: ' + url);
 	
 	fetchHTML(url, {
-	  timeout: 10000,
+	  timeout: 30000,
 	  headers: {
+			'User-Agent': 'LlantrisantSquashSite/1.0',
 			'Upgrade-Insecure-Requests': '1',
 			'Cookie': 'Owner=LeagueMaster; Competition=' + competitionId + ';'
 		}
@@ -1579,6 +1578,7 @@ function getHTMLSync(url, directory, filename, callback, competitionId){
 	var html = fetchHTMLSync(url, {
 	  'timeout': 30000,
 	  'headers': {
+			'User-Agent': 'LlantrisantSquashSite/1.0',
 			'Upgrade-Insecure-Requests': '1',
 			'Cookie': 'Owner=LeagueMaster; Competition=' + competitionId + ';'
 		}
