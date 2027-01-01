@@ -1,5 +1,5 @@
 <xml xmlns="http://www.w3.org/2000/10/XMLSchema">
-	<LastUpdated>22nd December 2026</LastUpdated>
+	<LastUpdated>1st January 2027</LastUpdated>
 	<Squash>
 		<Teams>
 			<!--<Team>
@@ -78,9 +78,9 @@
 				<Players>
 					<Player Name="Huw Davies"/>
 					<Player Name="Jo Norris"/>
-					<Player Name="Rob Mitchell"/>	
 					<Player Name="Ryan Vaughan" />
-					<Player Name="Dan Griffiths" IsCaptain="true"/>
+					<Player Name="Rob Mitchell"/>	
+					<Player Name="Tomos Young"/>
 					<Player Name="Josh Llewellyn"/>
 					<Player Name="Carl Whiteley"/>
 					<!--<Player Name="Lloyd Newland"/>-->
@@ -99,7 +99,7 @@
 				<Players>
 					<!--<Player Name="Rhys Jenkins"/>-->
 					<!--<Player Name="Luke Bates"/>-->
-					<Player Name="Tomos Young"/>
+					<Player Name="Dan Griffiths" IsCaptain="true"/>
 					<Player Name="Mark Juhlke"/>
 					<Player Name="Mike Watts"/>					
 					<Player Name="Phil B Thomas"/>
